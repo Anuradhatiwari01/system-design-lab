@@ -111,8 +111,8 @@ Change one line in [demo.py](demo.py), write down what you expect, then run it. 
 
 ## How it's done in production
 
-- **Amazon SQS** works the way this chapter does. A received message stays in the queue but is hidden for the **visibility timeout**, 30 seconds by default, up to a maximum of 12 hours. If it isn't deleted in time, it becomes visible again. A **redrive policy** with `maxReceiveCount` moves a message to a dead-letter queue after that many receives. SQS standard queues are documented as at-least-once: you might receive a copy of a message again, so AWS tells you to design applications to be idempotent.
-- **RabbitMQ** uses acknowledgements on a connection rather than timeouts. With manual acks, any delivery that wasn't acked is automatically requeued when the channel or connection it was delivered on closes. Redelivered messages carry a `redeliver` flag set to `true`, a hint that the consumer may have seen this one before.
+- **Amazon SQS** works much the way this chapter does. A received message stays in the queue but is hidden for the **visibility timeout**, 30 seconds by default, up to a maximum of 12 hours. If it isn't deleted in time, it becomes visible again. A **redrive policy** with `maxReceiveCount` moves a message to a dead-letter queue after that many receives. SQS standard queues are documented as at-least-once: you might receive a copy of a message again, so AWS tells you to design applications to be idempotent. One difference: SQS doesn't refuse an old receipt handle. The delete call succeeds, but the message might not be deleted.
+- **RabbitMQ** tracks acknowledgements per channel. With manual acks, any delivery that wasn't acked is automatically requeued when the channel or connection it was delivered on closes. The difference from SQS: a crashed worker's message comes back when RabbitMQ sees its connection close, not when a countdown ends. RabbitMQ also has an acknowledgement timeout, 30 minutes by default, that returns unacked messages to the queue; since version 4.3 only quorum queues support it. Redelivered messages carry a `redeliver` flag set to `true`, a hint that the consumer may have seen this one before.
 
 ## Interview angle
 
@@ -143,6 +143,7 @@ Build these yourself in the chapter's code, then run `python challenges.py`. Its
 
 ## Go further
 
-- AWS, [Amazon SQS visibility timeout](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html), [dead-letter queues](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html), and [at-least-once delivery](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues-at-least-once-delivery.html).
+- AWS, [Amazon SQS visibility timeout](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html), [dead-letter queues](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html), [at-least-once delivery](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues-at-least-once-delivery.html), and [DeleteMessage](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_DeleteMessage.html) on old receipt handles.
 - RabbitMQ, [Consumer Acknowledgements and Publisher Confirms](https://www.rabbitmq.com/docs/confirms): manual acks, requeueing and the `redeliver` flag.
+- RabbitMQ, [Delivery Acknowledgement Timeout](https://www.rabbitmq.com/docs/consumers#acknowledgement-timeout): the default and which queues support it.
 - Chapter [13 · Idempotency Keys & Retries](../13-idempotency-and-retries/): making the consumer side safe.
